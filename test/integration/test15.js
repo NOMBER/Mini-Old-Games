@@ -144,7 +144,7 @@ const toolbarRestart = (root) => root.querySelectorAll('.mg-toolbar button')[1];
   assert.equal(p.endRuns.length, 1); assert.equal(p.stats.games.snake.played, 8);
   assert.deepEqual(Object.keys(p._data).sort(), ['settings', 'stats'], 'data.json format unchanged');
   assert.ok(!JSON.stringify(p._data).includes('obsigama'), 'no OBSIGAMA fields in data.json');
-  assert.ok([...files.keys()].every(k => k === '.obsidian/plugins/good-old-games/obsigama-sync.json'), 'SDK writes only its own file: ' + [...files.keys()]);
+  assert.ok([...files.keys()].every(k => k === '.obsidian/plugins/good-old-games/obsigama-sync.json' || k === '.obsidian/plugins/good-old-games/obsigama-sync.json.bak'), 'SDK writes only its own file: ' + [...files.keys()]);
   const sync = JSON.parse(files.get('.obsidian/plugins/good-old-games/obsigama-sync.json'));
   assert.equal(sync.connect, true); assert.equal(sync.stats['snake.runs'], 8, 'backfill (7) + 1 run'); assert.equal(sync.stats.runs, 10); assert.equal(sync.best.snake.value, 42); assert.ok(sync.achievements.first);
   assert.ok(sync.queue.length > 0, 'run queued while OBSIGAMA is missing');
@@ -225,7 +225,9 @@ const toolbarRestart = (root) => root.querySelectorAll('.mg-toolbar button')[1];
   assert.equal(hub.links, 1, 'consent requested once'); assert.equal(hub.submits.length, 1, 'backfill in one request');
   const snap = hub.submits[0].events.find(e => e.type === 'snapshot');
   assert.ok(snap, 'snapshot sent'); assert.equal(hub.submits[0].gameId, 'mini-old-games'); assert.equal(hub.submits[0].pluginId, 'good-old-games');
-  assert.equal(snap.payload.stats['snake.runs'], 8); assert.equal(snap.payload.stats['2048.wins'], 1); assert.equal(snap.payload.best['2048'], 900); assert.ok(snap.payload.achievements.first);
+  // SDK 0.2.0: the snapshot carries the totals minus the deltas sent in the same request, so nothing counts twice
+  const sameReq = (id) => hub.submits[0].events.filter(e => e.type === 'stat' && e.payload.id === id).reduce((a, e) => a + e.payload.value, 0);
+  assert.equal(snap.payload.stats['snake.runs'] + sameReq('snake.runs'), 8); assert.equal(snap.payload.stats['2048.wins'], 1); assert.equal(snap.payload.best['2048'], 900); assert.ok(snap.payload.achievements.first);
   assert.ok(/Synced/.test(stRow.desc), 'synced: ' + stRow.desc);
   // one finished run = one request
   await p.openGame('2048', 'popup'); finish(p.mgPopup.host, 1000, true); await settle();
