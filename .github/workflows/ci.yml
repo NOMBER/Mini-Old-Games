@@ -37,12 +37,12 @@ jobs:
         run: npm ci
       - name: Unit tests
         run: npm run test:unit
-      - name: Integration tests
-        run: npm run test:integration
       - name: Typecheck
         run: echo "No typecheck is configured in this repository (plain JavaScript)."
       - name: Production build
         run: npm run build
+      - name: Integration tests (they load the built main.js)
+        run: npm run test:integration
       - name: Check the test build and create the ZIP
         id: zip
         run: |
