@@ -125,6 +125,8 @@ If you previously used *Mini Games* (`mini-games`) or *Mini Old Games* 1.0.3 (`m
 
 ## Changelog
 
+- **Unreleased (draft): OBSIGAMA SDK 0.2.2** — the bundled OBSIGAMA SDK is updated from 0.2.1 to 0.2.2, copied byte-for-byte from NOMBER/ObsiGama `packages/sdk` at commit `54517dd3fc104f0ffce0ccf0a94620ef5426919a` (branch `stage-1-reliability-security`; not published as a stable release). Audit fixes: a full-progress snapshot never includes results that belong to another account or to none yet, event keys of a repeated result no longer depend on achievements already unlocked, achievements reported by the server are applied only while that account is still signed in. Protocol, sync file and saves are unchanged.
+  - **Не выпущено (черновик): OBSIGAMA SDK 0.2.2** — встроенный SDK обновлён до 0.2.2 (коммит `54517dd`), скопирован без изменений. Исправления аудита: полный снимок прогресса не включает результаты другого аккаунта или ещё не назначенные; ключи повторённого результата не зависят от уже открытых достижений; достижения от сервера применяются, только пока этот аккаунт выполнил вход.
 - **Unreleased (draft): OBSIGAMA SDK 0.2.1** — the bundled OBSIGAMA SDK is updated from 0.2.0 to 0.2.1, copied byte-for-byte from NOMBER/ObsiGama `packages/sdk` at commit `aa2bad34f82f86f738bb1d7e786725f548a6f0d9` (branch `stage-1-reliability-security`; not published as a stable release). A failed write of `obsigama-sync.json` is no longer hidden, and nothing is sent to OBSIGAMA before it is written. The game sends each finished or abandoned run once from memory and never repeats it, so it does not use the new optional operation ids. Gameplay, balance, interface and saves are unchanged; the sync file gets a new `ops` field and files of SDK 0.2.0 load as is.
   - **Не выпущено (черновик): OBSIGAMA SDK 0.2.1** — встроенный SDK обновлён до 0.2.1 (коммит `aa2bad3`), скопирован без изменений. Ошибка записи `obsigama-sync.json` больше не скрывается, и ничего не отправляется до успешной записи. Игровой процесс, баланс, интерфейс и сохранения не меняются.
 - **Unreleased (draft): OBSIGAMA SDK 0.2.0** — the bundled OBSIGAMA SDK is updated from 0.1.1 to 0.2.0, copied from [NOMBER/ObsiGama commit `71c832007151de855eb04f3a876d95d548e329fe`](https://github.com/NOMBER/ObsiGama/blob/71c832007151de855eb04f3a876d95d548e329fe/packages/sdk). SDK 0.2.0 is not published as a stable release. Gameplay, balance, interface and saves are unchanged.
@@ -138,7 +140,7 @@ If you previously used *Mini Games* (`mini-games`) or *Mini Old Games* 1.0.3 (`m
 
 ## License
 
-MIT © NOMBER. Bundles [@obsigama/sdk](https://github.com/NOMBER/ObsiGama) 0.2.1 from commit `aa2bad3` (MIT, see `src/obsigama/sdk/LICENSE`).
+MIT © NOMBER. Bundles [@obsigama/sdk](https://github.com/NOMBER/ObsiGama) 0.2.2 from commit `54517dd` (MIT, see `src/obsigama/sdk/LICENSE`).
 
 ---
 
