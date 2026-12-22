@@ -6,6 +6,8 @@ const { fmtDate } = require('../core/format');
 const { setIconSafe } = require('./dom');
 function renderAchievements(plugin, wrap) {
   const E = plugin.ach, u = plugin.stats.ach || {};
+  // OBSIGAMA: whether unlocked achievements are already with the platform (only when sync is turned on)
+  const sync = plugin.obsigama ? require('../obsigama').achSyncState(plugin.obsigama) : null;
   const total = E.all.length, got = E.all.filter(a => u[a.id]).length;
   const pct = total ? Math.round(100 * got / total) : 0;
   const top = wrap.createDiv({ cls: 'mg-ach-overall' });
@@ -32,6 +34,7 @@ function renderAchievements(plugin, wrap) {
       body.createDiv({ cls: 'mg-ach-title', text: E.name(a) });
       body.createDiv({ cls: 'mg-ach-desc', text: E.desc(a) });
       if (done) body.createDiv({ cls: 'mg-ach-date', text: t('ach.unlockedOn', { d: fmtDate(u[a.id]) }) });
+      if (done && sync) body.createDiv({ cls: 'mg-ach-sync mg-muted is-' + sync, text: t(sync === 'synced' ? 'ach.syncSynced' : sync === 'error' ? 'ach.syncError' : 'ach.syncPending') });
       else if (goal > 1) {
         const c = Math.min(goal, E.value(plugin.stats, a));
         body.createDiv({ cls: 'mg-ach-prog-text', text: t('ach.progress', { c, g: goal }) });

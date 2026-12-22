@@ -19,7 +19,7 @@ const { MiniGamesSettingTab } = require('./ui/settings-tab');
 const { showGamesMenu } = require('./ui/menu');
 const statsView = require('./ui/stats-view');
 const { errText } = require('./ui/dom');
-const { initObsigama, sendSession } = require('./obsigama');
+const { initObsigama, sendSession, shutdown: stopObsigamaRetry } = require('./obsigama');
 const GAME_VIEW_CLASSES = buildViewClasses();
 
 class MiniGamesPlugin extends Plugin {
@@ -60,10 +60,12 @@ class MiniGamesPlugin extends Plugin {
     }
   }
   onunload() {
+    this.mgUnloaded = true;
+    if (this.mgSaveTimer) { clearTimeout(this.mgSaveTimer); this.mgSaveTimer = null; if (this.stats) this.saveSoon(); }
     this.closePopup();
     // record runs still open in tabs / the hub now (once), while the OBSIGAMA client is alive
     this.finishOpenSessions();
-    if (this.obsigama) { try { this.obsigama.destroy(); } catch (e) { console.warn('[mini-games] OBSIGAMA destroy', e); } }
+    if (this.obsigama) { stopObsigamaRetry(this.obsigama); try { this.obsigama.destroy(); } catch (e) { console.warn('[mini-games] OBSIGAMA destroy', e); } }
     this.obsigama = null;
   }
   finishOpenSessions() {
@@ -75,7 +77,18 @@ class MiniGamesPlugin extends Plugin {
     } catch (e) { console.error('[mini-games] finish sessions', e); }
   }
   saveAll() { return this.saveData({ settings: this.settings, stats: this.stats }); }
-  saveSoon() { Promise.resolve(this.saveAll()).catch(e => console.error('[mini-games] save', e)); }
+  // Stage IV-A.5D: a failed data.json write is no longer only a console line: the player is told once and the same
+  // (newest) data is written again until it succeeds; nothing is dropped from memory meanwhile.
+  saveSoon() {
+    let w; try { w = Promise.resolve(this.saveAll()); } catch (e) { w = Promise.reject(e); }
+    return w.then(() => {
+      if (this.mgSaveFailed) { this.mgSaveFailed = false; try { new Notice(t('notice.saveOk'), 5000); } catch (e) { /* */ } }
+    }, (e) => {
+      console.error('[mini-games] save', e);
+      if (!this.mgSaveFailed) { this.mgSaveFailed = true; try { new Notice(t('notice.saveError', { e: errText(e) }), 10000); } catch (x) { /* */ } }
+      if (!this.mgSaveTimer && !this.mgUnloaded) this.mgSaveTimer = setTimeout(() => { this.mgSaveTimer = null; this.saveSoon(); }, 15000);
+    });
+  }
 
   async applyLanguage(lang) {
     if (!i18n.I18N[lang]) lang = 'en';
@@ -207,5 +220,5 @@ module.exports._test = {
   registry, engine, i18n, I18N: i18n.I18N, t, setLang: i18n.setLang, GAMES: registry.GAMES, GAME_VIEW_CLASSES,
   GameHost: require('./core/host').GameHost, GameSession: require('./core/session').GameSession, GamePopup,
   normalize, normKey: require('./core/input').normKey, difficulty: require('./core/difficulty'), rng: require('./core/rng'),
-  ACHIEVEMENTS: engine.all, achValue: (p, a) => engine.value(p.stats, a), dayKey: require('./core/stats').dayKey
+  obsigama: require('./obsigama'), ACHIEVEMENTS: engine.all, achValue: (p, a) => engine.value(p.stats, a), dayKey: require('./core/stats').dayKey
 };
