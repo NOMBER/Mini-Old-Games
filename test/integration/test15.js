@@ -61,7 +61,9 @@ function fakeHub() {
     getStatus: () => Object.assign({}, h.status),
     onStatusChange: (cb) => { h.cbs.add(cb); return () => h.cbs.delete(cb); },
     isLinked: () => h.linked,
-    requestLink: async () => { h.links++; h.linked = true; return { ok: true, userId: 'u1' }; },
+    // SDK 0.2.3: the player ticks "Import local progress" in the consent (link-choices); connecting alone imports nothing
+    features: ['link-choices'],
+    requestLink: async () => { h.links++; h.linked = true; return { ok: true, userId: 'u1', importLocal: true, assignUnassigned: true }; },
     unlink: () => { h.linked = false; },
     submit: async (req) => {
       h.submits.push(JSON.parse(JSON.stringify(req)));
