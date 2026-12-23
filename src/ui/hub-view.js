@@ -38,9 +38,26 @@ class HubView extends ItemView {
       const h = this.hubHost;
       if (h && h.game && leaf && leaf !== this.leaf && !h.game.over && h.game.isActive()) h.mgPause(true);
     });
+    // achievements header: follow OBSIGAMA status (account switch, offline/online, sync, import)
+    this.hubSyncOff = null; this.hubSyncFor = null;
+    this.hubWatchSync();
     this.renderHub();
   }
+  hubWatchSync() {
+    const c = this.plugin.obsigama;
+    if (c === this.hubSyncFor) return;
+    if (this.hubSyncOff) { try { this.hubSyncOff(); } catch (e) { /* ignore */ } }
+    this.hubSyncFor = c; this.hubSyncOff = null;
+    if (c && typeof c.on === 'function') {
+      let last = null;
+      this.hubSyncOff = c.on('status', () => {
+        const st = require('../obsigama').achSyncState(c);
+        if (st !== last) { last = st; if (this.hubTab === 'ach' && !this.hubGameId) this.renderHub(); }
+      });
+    }
+  }
   async onClose() {
+    if (this.hubSyncOff) { try { this.hubSyncOff(); } catch (e) { /* ignore */ } this.hubSyncOff = null; }
     this.hubStopGame();
     if (this.hubKeyFn) { this.containerEl.removeEventListener('keydown', this.hubKeyFn); this.hubKeyFn = null; }
     if (this.hubLeafRef) { this.app.workspace.offref(this.hubLeafRef); this.hubLeafRef = null; }
@@ -106,6 +123,7 @@ class HubView extends ItemView {
     host.mount(gameEl);
   }
   renderHub() {
+    this.hubWatchSync(); // the OBSIGAMA client may have been created or replaced since the last render
     const root = this.containerEl && this.containerEl.children[1];
     if (!root || !this.plugin) return;
     if (this.hubGameId && this.hubHost) return; // a game is on screen — leave it alone

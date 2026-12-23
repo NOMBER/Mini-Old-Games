@@ -125,17 +125,26 @@ function shutdown(client) { const h = client && timers.get(client); if (h) { cle
 function pendingSessions(client) { const j = journalFor(client); return j ? Object.keys(j.pending).length : 0; }
 
 /**
- * What the player sees next to an unlocked achievement (Stage IV-A.5D): nothing while sync is off; otherwise whether
- * this device's results are all with OBSIGAMA ("synced"), still waiting ("pending", also unassigned or signed out),
- * or the last attempt failed ("error"). The SDK reports this for all results together, not per achievement.
+ * One aggregate OBSIGAMA status for the Achievements tab header (Stage IV-A.6I). The SDK knows the sync state of all
+ * results together, not per achievement, so no achievement gets its own "synced" mark.
+ *   null       sync is off (nothing shown)
+ *   'signin'   OBSIGAMA missing, not configured or signed out: nothing can be synced now
+ *   'connect'  signed in, but this game is not allowed for the account yet (or was denied)
+ *   'pending'  results wait (offline, queued, unassigned, sending)
+ *   'error'    the last attempt failed, will retry
+ *   'partial'  everything queued is sent, but this device has achievements/progress not in the account
+ *              (earned before connecting or under another account; "Import local progress" in settings)
+ *   'synced'   everything of this device that belongs to the account is with OBSIGAMA
  */
 function achSyncState(client) {
   try {
     if (!client || !client.isConnectEnabled()) return null;
     const s = client.getStatus();
-    if (pendingSessions(client) > 0) return 'pending';
+    if (s.state === 'no-platform' || s.state === 'not-configured' || s.state === 'signed-out') return 'signin';
+    if (s.state === 'needs-link' || s.state === 'link-denied') return 'connect';
+    if (pendingSessions(client) > 0 || s.unassigned > 0) return 'pending';
     if (s.state === 'error') return 'error';
-    if (s.state === 'synced') return 'synced';
+    if (s.state === 'synced') return s.importable > 0 ? 'partial' : 'synced';
     return 'pending';
   } catch (e) { return null; }
 }
