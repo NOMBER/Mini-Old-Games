@@ -119,21 +119,38 @@ Requires Obsidian 1.0.0 or later.
 
 ## Data
 
-Stats, achievements and settings are saved in the plugin data file (`data.json`). The optional OBSIGAMA sync keeps its own small file, `obsigama-sync.json`, and never touches `data.json`. Older data is **migrated losslessly** (`dataVersion: 2`): unknown fields are kept, missing ones get defaults, and sessions from before difficulty levels existed are assigned to the level that matched the old parameters. Minesweeper still keeps its classic Beginner / Intermediate / Expert records.
+Stats, achievements and settings are saved in the plugin data file (`data.json`). The optional OBSIGAMA sync keeps its own small files, `obsigama-sync.json` and `obsigama-sessions.json` (finished runs not yet confirmed by the SDK), and never touches `data.json`. Older data is **migrated losslessly** (`dataVersion: 2`): unknown fields are kept, missing ones get defaults, and sessions from before difficulty levels existed are assigned to the level that matched the old parameters. Minesweeper still keeps its classic Beginner / Intermediate / Expert records.
 
 If you previously used *Mini Games* (`mini-games`) or *Mini Old Games* 1.0.3 (`mini-old-games`), those saves live under the old plugin id and are not picked up automatically.
 
 ## Changelog
 
+- **Unreleased (draft): save reliability** — each finished run gets a stable operation id (`mog:<game>:<time>:<random>`) and is written to a small journal (`obsigama-sessions.json`) before it is handed to the OBSIGAMA SDK; the entry is removed only after the SDK confirmed its own write (`endRun().saved`). After a failed write or a crash the same run is handed over again and counted once. A failed `data.json` write is now shown as a notice and retried automatically. With sync turned on, unlocked achievements show whether they are synced, waiting, or hit a sync error. No game rules, balance or data format changes.
+  - **Не выпущено (черновик): надёжность сохранения** — у каждой законченной игры есть постоянный id операции; она сначала пишется в маленький журнал `obsigama-sessions.json`, затем передаётся SDK и удаляется из журнала только после подтверждённой записи SDK. После сбоя записи или падения та же игра передаётся снова и засчитывается один раз. Ошибка записи `data.json` теперь показывается уведомлением и повторяется автоматически. При включённой синхронизации у открытых достижений видно: синхронизировано, ждёт или ошибка синхронизации. Правила, баланс и формат данных не изменены.
+- **Unreleased (draft): OBSIGAMA SDK 0.2.2** — the bundled OBSIGAMA SDK is updated from 0.2.1 to 0.2.2, copied byte-for-byte from NOMBER/ObsiGama `packages/sdk` at commit `54517dd3fc104f0ffce0ccf0a94620ef5426919a` (branch `stage-1-reliability-security`; not published as a stable release). Audit fixes: a full-progress snapshot never includes results that belong to another account or to none yet, event keys of a repeated result no longer depend on achievements already unlocked, achievements reported by the server are applied only while that account is still signed in. Protocol, sync file and saves are unchanged.
+  - **Не выпущено (черновик): OBSIGAMA SDK 0.2.2** — встроенный SDK обновлён до 0.2.2 (коммит `54517dd`), скопирован без изменений. Исправления аудита: полный снимок прогресса не включает результаты другого аккаунта или ещё не назначенные; ключи повторённого результата не зависят от уже открытых достижений; достижения от сервера применяются, только пока этот аккаунт выполнил вход.
+- **Unreleased (draft): OBSIGAMA SDK 0.2.1** — the bundled OBSIGAMA SDK is updated from 0.2.0 to 0.2.1, copied byte-for-byte from NOMBER/ObsiGama `packages/sdk` at commit `aa2bad34f82f86f738bb1d7e786725f548a6f0d9` (branch `stage-1-reliability-security`; not published as a stable release). A failed write of `obsigama-sync.json` is no longer hidden, and nothing is sent to OBSIGAMA before it is written. The game sends each finished or abandoned run once from memory and never repeats it, so it does not use the new optional operation ids. Gameplay, balance, interface and saves are unchanged; the sync file gets a new `ops` field and files of SDK 0.2.0 load as is.
+  - **Не выпущено (черновик): OBSIGAMA SDK 0.2.1** — встроенный SDK обновлён до 0.2.1 (коммит `aa2bad3`), скопирован без изменений. Ошибка записи `obsigama-sync.json` больше не скрывается, и ничего не отправляется до успешной записи. Игровой процесс, баланс, интерфейс и сохранения не меняются.
+- **Unreleased (draft): OBSIGAMA SDK 0.2.0** — the bundled OBSIGAMA SDK is updated from 0.1.1 to 0.2.0, copied from [NOMBER/ObsiGama commit `71c832007151de855eb04f3a876d95d548e329fe`](https://github.com/NOMBER/ObsiGama/blob/71c832007151de855eb04f3a876d95d548e329fe/packages/sdk). SDK 0.2.0 is not published as a stable release. Gameplay, balance, interface and saves are unchanged.
+  - Fix: in SDK 0.1.x, runs played before the game was first connected to an OBSIGAMA account could be dropped from the queue when the first snapshot was sent, so those runs and their play time never reached the profile. SDK 0.2.0 keeps them.
+  - Saves, statistics, achievements and the OBSIGAMA sync file are kept when updating. Results already synced are not sent again.
+  - **Results without an account and "Add to @user":** results that were waiting in the queue of SDK 0.1.x have no reliable account, so after the update they are kept as *not assigned to an account*. The same applies to results played while sync was off, while signed out, or while another account was signed in. They are never sent automatically to the next account that signs in. If this game was never connected to an account before, they are offered in the OBSIGAMA consent dialog, which names the account and the number of results. Otherwise open **Settings → Mini Old Games** and press **Add to @user** (Russian: **«Добавить в @user»**) next to "Results not assigned to an account"; only then are they added to the account shown.
+  - **Не выпущено (черновик): OBSIGAMA SDK 0.2.0** — встроенный SDK обновлён с 0.1.1 до 0.2.0 (коммит `71c8320`). Результаты, ожидавшие в очереди SDK 0.1.x, после обновления сохраняются как «без аккаунта» и не отправляются автоматически следующему вошедшему аккаунту. Вы сами решаете, какому аккаунту они принадлежат: откройте **Настройки → Mini Old Games** и нажмите **«Добавить в @user»**. Сохранения, статистика и достижения сохраняются, уже синхронизированное повторно не начисляется.
+  - Runs and play time lost by earlier SDK 0.1.x versions cannot be restored, because no reliable original events remain. Earlier statistics of some accounts may therefore be incomplete.
 - **1.2.0** — in-game **?** help: a short how-to-play guide for every game (goal, keyboard and touch controls, key rules), in English and Russian. Opening it pauses the game and does not count as a session.
 - **1.1.0** — optional OBSIGAMA sync (off by default): stats, best scores and achievements can be shared with the OBSIGAMA game hub. Gameplay and saves are unchanged (bundled @obsigama/sdk 0.1.1, OBSIGAMA game manifest v2 with score caps: Pong 7, Minesweeper 381, Sudoku 3000, Memory 280).
 
 ## License
 
-MIT © NOMBER. Bundles [@obsigama/sdk](https://github.com/NOMBER/ObsiGama) 0.1.1 (MIT, see `src/obsigama/sdk/LICENSE`).
+MIT © NOMBER. Bundles [@obsigama/sdk](https://github.com/NOMBER/ObsiGama) 0.2.2 from commit `54517dd` (MIT, see `src/obsigama/sdk/LICENSE`).
 
 ---
 
 <p align="center">
   Made by NOMBER · <a href="https://nomberobsidian.github.io">More plugins &amp; projects</a> · <a href="https://donatre.github.io">Support the project ☕</a>
 </p>
+
+## Compatibility & Upgrading (1.3.0)
+
+- Recommended hub: **ObsiGama `2.0.0`** (`https://github.com/NOMBER/ObsiGama`) with embedded **SDK `0.2.4`** (byte-identical across ObsiGama `2.0.0`, HELLVAULT `1.3.0`, and Mini Old Games `1.3.0`).
+- **Upgrading from 1.2.0 or earlier:** replace only `main.js`, `manifest.json`, and `styles.css` inside `<vault>/.obsidian/plugins/good-old-games/`. Keep `data.json`, `obsigama-sync.json`, and `obsigama-sessions.json` untouched so your scores, achievements, and sync queue are preserved.

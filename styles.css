@@ -112,3 +112,8 @@
 .mg-ach-desc { font-size: 0.85em; color: var(--text-muted); }
 .mg-ach-date, .mg-ach-prog-text { font-size: 0.8em; color: var(--text-faint); margin-top: 2px; }
 .mg-ach.is-unlocked .mg-ach-date { color: var(--text-accent); }
+.mg-ach-sync { font-size: 0.75em; color: var(--text-faint); margin-top: 1px; }
+.mg-ach-sync.is-error { color: var(--text-error); }
+.mg-ach-sync-status { font-size: 0.8em; color: var(--text-muted); margin-top: 4px; }
+.mg-ach-sync-status.is-error { color: var(--text-error); }
+.mg-ach-sync-status.is-synced { color: var(--text-success, var(--text-muted)); }
