@@ -26,9 +26,9 @@ const journals = new WeakMap();
 function journalFor(client) { return journals.get(client) || null; }
 function makeJournal(plugin) {
   const store = pluginFileStorage(plugin, 'obsigama-sessions.json');
-  const j = { store, pending: {}, chain: Promise.resolve(), lastError: null };
+  const j = { store, pending: {}, accounts: {}, chain: Promise.resolve(), lastError: null };
   j.save = () => {
-    const copy = JSON.parse(JSON.stringify({ v: 1, pending: j.pending }));
+    const copy = JSON.parse(JSON.stringify({ v: 1, pending: j.pending, accounts: j.accounts }));
     const w = j.chain.then(() => store.save(copy));
     j.chain = w.then(() => { j.lastError = null; }, (e) => { j.lastError = String((e && e.message) || e); });
     return w;
@@ -43,6 +43,7 @@ async function initObsigama(plugin) {
     try {
       const raw = await j.store.load();
       if (raw && raw.v === 1 && raw.pending && typeof raw.pending === 'object') j.pending = raw.pending;
+      if (raw && raw.v === 1 && raw.accounts && typeof raw.accounts === 'object') j.accounts = raw.accounts;
     } catch (e) { console.warn('[mini-games] OBSIGAMA session journal could not be read', e); }
     journals.set(client, j);
     // results journaled before a crash or a failed write go to the SDK first (same id, same data)
@@ -76,27 +77,48 @@ function retryPending(client) {
 
 // One finished or abandoned run = one operation (called only from MiniGamesPlugin.recordSession).
 // Returns a promise: true once the SDK confirmed the result on disk.
-function sendSession(client, gameId, r, fresh) {
+function accountAchievements(j, acct, gameId, r, at, ctx) {
+  if (!j || !acct || !ctx || !ctx.engine || !ctx.recordSession || !ctx.emptyStats || !ctx.game) return null;
+  try {
+    if (!j.accounts[acct] || typeof j.accounts[acct] !== 'object') {
+      j.accounts[acct] = ctx.emptyStats(ctx.games || [ctx.game], at);
+    }
+    const as = j.accounts[acct];
+    if (!as.games || typeof as.games !== 'object') as.games = {};
+    if (!as.games[gameId]) as.games[gameId] = ctx.emptyStats([ctx.game], at).games[gameId];
+    ctx.recordSession(as, ctx.game, r, ctx.now || at);
+    return ctx.engine.onSession(as, gameId, r, ctx.now || at);
+  } catch (e) {
+    console.warn('[mini-games] OBSIGAMA per-account achievement check failed', e);
+    return null;
+  }
+}
+
+function sendSession(client, gameId, r, fresh, ctx) {
   if (!client) return Promise.resolve(false);
   try {
     r = r || {};
     const score = Math.max(0, Math.round(r.score || 0)), ms = Math.max(0, Math.round(r.ms || 0)), win = r.win === true ? 1 : 0;
+    const j = journalFor(client);
+    const at = Date.now();
+    let acct = null;
+    if (j) { try { acct = client.accountForNewEvents(); } catch (e) { acct = null; } }
+    // Stage IV-A.7: evaluate achievements on the active account's own play so account B can earn an achievement
+    // account A already unlocked on this device, without inheriting any of account A's stats.
+    const acctFresh = accountAchievements(j, acct, gameId, r, at, ctx);
+    const achList = (acctFresh != null ? acctFresh : (fresh || [])).map((a) => a.id);
     const result = {
       durationMs: ms,
       stats: { runs: 1, playtime_ms: ms, wins: win, [gameId + '.runs']: 1, [gameId + '.best']: score, [gameId + '.wins']: win },
       scores: score > 0 ? { [gameId]: score } : {},
-      achievements: (fresh || []).map((a) => a.id)
+      achievements: achList
     };
-    const j = journalFor(client);
     if (!j) { // a client made without initObsigama (tests): one plain call, as before
       const p = client.endRun(result);
       if (p && typeof p.catch === 'function') p.catch((e) => console.warn('[mini-games] OBSIGAMA endRun failed', e));
       return Promise.resolve(p).then((x) => !!(x && x.saved), () => false);
     }
-    const at = Date.now();
     const id = 'mog:' + gameId + ':' + at.toString(36) + ':' + Math.random().toString(36).slice(2, 10);
-    let acct = null;
-    try { acct = client.accountForNewEvents(); } catch (e) { acct = null; }
     j.pending[id] = Object.assign({ game: gameId, at, acct }, result);
     return j.save().then(
       () => complete(client, id).then((ok) => { if (!ok) scheduleRetry(client); return ok; }),

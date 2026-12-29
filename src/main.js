@@ -181,7 +181,7 @@ class MiniGamesPlugin extends Plugin {
     const now = Date.now();
     recordSession(this.stats, g, r, now);
     const fresh = engine.onSession(this.stats, id, r, now);
-    sendSession(this.obsigama, id, r, fresh); // exactly one OBSIGAMA endRun per run (no-op without the SDK)
+    sendSession(this.obsigama, id, r, fresh, { game: g, engine, recordSession, emptyStats, games: registry.list(), now }); // exactly one OBSIGAMA endRun per run
     this.saveSoon();
     this.refreshHubs();
     if (fresh.length) this.notifyAchievements(fresh);
