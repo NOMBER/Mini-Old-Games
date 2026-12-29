@@ -149,3 +149,8 @@ MIT © NOMBER. Bundles [@obsigama/sdk](https://github.com/NOMBER/ObsiGama) 0.2.2
 <p align="center">
   Made by NOMBER · <a href="https://nomberobsidian.github.io">More plugins &amp; projects</a> · <a href="https://donatre.github.io">Support the project ☕</a>
 </p>
+
+## Compatibility & Upgrading (1.3.0)
+
+- Recommended hub: **ObsiGama `2.0.0`** (`https://github.com/NOMBER/ObsiGama`) with embedded **SDK `0.2.4`** (byte-identical across ObsiGama `2.0.0`, HELLVAULT `1.3.0`, and Mini Old Games `1.3.0`).
+- **Upgrading from 1.2.0 or earlier:** replace only `main.js`, `manifest.json`, and `styles.css` inside `<vault>/.obsidian/plugins/good-old-games/`. Keep `data.json`, `obsigama-sync.json`, and `obsigama-sessions.json` untouched so your scores, achievements, and sync queue are preserved.
